@@ -21,13 +21,13 @@ public class PersonResource {
 
     @GET
     public JsonObject list(@Context UriInfo uri) {
-        return service.list(uri.getQueryParameters(), null);
+        return PersonJson.output(service.list(uri.getQueryParameters(), null));
     }
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response create(String body, @Context UriInfo uri) {
-        JsonObject person = service.create(PersonValidation.input(body));
+        JsonObject person = PersonJson.output(service.create(PersonJson.input(body)));
         return Response.created(uri.getAbsolutePathBuilder()
                         .path(person.getJsonNumber("id")
                                 .toString())
@@ -39,7 +39,7 @@ public class PersonResource {
     @GET
     @Path(PERSON_PATH)
     public JsonObject get(@PathParam("id") String id) {
-        return service.get(id(id));
+        return PersonJson.output(service.get(id(id)));
     }
 
     @PUT
@@ -47,7 +47,7 @@ public class PersonResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public JsonObject update(@PathParam("id") String id, String body) {
         BigInteger number = id(id);
-        return service.update(number, PersonValidation.input(body));
+        return PersonJson.output(service.update(number, PersonJson.input(body)));
     }
 
     @DELETE
@@ -61,13 +61,13 @@ public class PersonResource {
     @GET
     @Path("/max-weight")
     public JsonObject maxWeight() {
-        return service.maxWeight();
+        return PersonJson.output(service.maxWeight());
     }
 
     @GET
     @Path("/count-by-birthday")
     public JsonObject countBirthday(@QueryParam("birthday") String birthday) {
-        return service.countBirthday(birthday);
+        return jakarta.json.Json.createObjectBuilder().add("count", service.countBirthday(birthday)).build();
     }
 
     @GET
@@ -75,7 +75,7 @@ public class PersonResource {
     public JsonObject search(@QueryParam("substring") String substring, @Context UriInfo uri) {
         if (substring == null || substring.isEmpty())
             throw PersonValidation.bad("substring is required and must not be empty");
-        return service.list(uri.getQueryParameters(), substring);
+        return PersonJson.output(service.list(uri.getQueryParameters(), substring));
     }
 
     private BigInteger id(String text) {

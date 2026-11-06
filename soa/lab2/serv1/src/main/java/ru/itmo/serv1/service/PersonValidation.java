@@ -10,10 +10,14 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import ru.itmo.serv1.model.Country;
+import ru.itmo.serv1.model.Color;
 
 public class PersonValidation {
-    private static final Set<String> COUNTRIES = Set.of("SPAIN", "CHINA", "VATICAN", "NORTH_KOREA");
-    private static final Set<String> COLORS = Set.of("GREEN", "RED", "BLACK", "BLUE", "YELLOW", "WHITE", "BROWN");
+    private static final Set<String> COUNTRIES = Arrays.stream(Country.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> COLORS = Arrays.stream(Color.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
     public static final Set<String> FIELDS = Set.of("id", "name", "coordinatesX", "coordinatesY", "creationDate", "height", "birthday", "weight", "nationality", "hairColor", "eyeColor", "locationX", "locationY", "locationName");
 
     public static JsonObject input(String body) {

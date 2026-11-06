@@ -1,75 +1,68 @@
 package ru.itmo.serv1.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.json.*;
+import jakarta.annotation.PreDestroy;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.MultivaluedMap;
 import ru.itmo.serv1.model.Person;
+import ru.itmo.serv1.model.PersonPage;
+import ru.itmo.serv1.repository.PersonRepository;
 
 import java.math.BigInteger;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 
 @ApplicationScoped
-public class PersonService {
-    private final Map<BigInteger, Person> persons = new LinkedHashMap<>();
-    private BigInteger nextId = BigInteger.ONE;
+public class PersonService implements AutoCloseable {
+    private final PersonRepository repository;
 
-    public synchronized JsonObject create(JsonObject fields) {
-        Person person = new Person(nextId, fields);
-        persons.put(nextId, person);
-        nextId = nextId.add(BigInteger.ONE);
-        return person.toJson();
+    public PersonService() {
+        this(new PersonRepository());
     }
 
-    public synchronized JsonObject get(BigInteger id) {
-        return find(id).toJson();
+    public PersonService(PersonRepository repository) {
+        this.repository = repository;
     }
 
-    public synchronized JsonObject update(BigInteger id, JsonObject fields) {
-        Person old = find(id);
-        Person person = new Person(id, old.getCreationDate(), fields);
-        persons.put(id, person);
-        return person.toJson();
+    @Override
+    @PreDestroy
+    public void close() {
+        repository.close();
     }
 
-    public synchronized void delete(BigInteger id) {
-        find(id);
-        persons.remove(id);
+    public Person create(Person person) {
+        return repository.create(person);
     }
 
-    private Person find(BigInteger id) {
-        Person person = persons.get(id);
-        if (person == null) throw new NotFoundException("OBJECT_NOT_FOUND:" + id);
-        return person;
+    public Person get(BigInteger id) {
+        return repository.get(id);
     }
 
-    public synchronized JsonObject maxWeight() {
-        JsonObject best = null;
-        for (Person person : persons.values()) {
-            JsonObject item = person.toJson();
-            if (!item.isNull("weight") && (best == null || item.getJsonNumber("weight")
-                    .bigDecimalValue()
-                    .compareTo(best.getJsonNumber("weight")
-                            .bigDecimalValue()) > 0)) best = item;
-        }
-        if (best == null) throw new NotFoundException("MAX_WEIGHT_OBJECT_NOT_FOUND");
-        return best;
+    public Person update(BigInteger id, Person replacement) {
+        return repository.update(id, replacement);
     }
 
-    public synchronized JsonObject countBirthday(String birthday) {
-        Object boundary = PersonValidation.filter("birthday", birthday);
+    public void delete(BigInteger id) {
+        repository.delete(id);
+    }
+
+    public Person maxWeight() {
+        return repository.findAll().stream()
+                .filter(person -> person.getWeight() != null)
+                .max(Comparator.comparing(Person::getWeight))
+                .orElseThrow(() -> new NotFoundException("MAX_WEIGHT_OBJECT_NOT_FOUND"));
+    }
+
+    public long countBirthday(String birthday) {
+        LocalDate boundary = (LocalDate) PersonValidation.filter("birthday", birthday);
         if (boundary == null) throw PersonValidation.bad("birthday must be a date");
-        long count = 0;
-        for (Person person : persons.values()) {
-            Object date = value(person.toJson(), "birthday");
-            if (date != null && compare(date, boundary) > 0) count++;
-        }
-        return Json.createObjectBuilder()
-                .add("count", count)
-                .build();
+        return repository.findAll().stream()
+                .filter(person -> person.getBirthday() != null && person.getBirthday().isAfter(boundary))
+                .count();
     }
 
-    public synchronized JsonObject list(MultivaluedMap<String, String> query, String substring) {
+    public PersonPage list(MultivaluedMap<String, String> query, String substring) {
         int limit = pageNumber(query.getFirst("limit"), 20, 1, 100);
         BigInteger offset = BigInteger.ZERO;
         try {
@@ -91,15 +84,13 @@ public class PersonService {
                     throw PersonValidation.bad("Invalid sort: " + sort);
             }
         }
-        List<JsonObject> items = new ArrayList<>();
-        for (Person person : persons.values()) {
-            JsonObject item = person.toJson();
-            boolean matches = substring == null || item.getString("name")
-                    .contains(substring);
+        List<Person> items = new ArrayList<>();
+        for (Person person : repository.findAll()) {
+            boolean matches = substring == null || person.getName().contains(substring);
             for (Map.Entry<String, Object> filter : filters.entrySet()) {
-                if (compare(value(item, filter.getKey()), filter.getValue()) != 0) matches = false;
+                if (compare(value(person, filter.getKey()), filter.getValue()) != 0) matches = false;
             }
-            if (matches) items.add(item);
+            if (matches) items.add(person);
         }
         items.sort((left, right) -> {
             for (String sort : sorts) {
@@ -112,13 +103,8 @@ public class PersonService {
         int start = offset.min(BigInteger.valueOf(items.size()))
                 .intValue();
         int end = (int) Math.min((long) start + limit, items.size());
-        JsonArrayBuilder array = Json.createArrayBuilder();
-        for (int i = start; i < end; i++) array.add(items.get(i));
-        JsonObjectBuilder result = Json.createObjectBuilder()
-                .add("items", array);
-        if (end < items.size()) result.add("nextoffset", end);
-        else result.addNull("nextoffset");
-        return result.build();
+        return new PersonPage(items.subList(start, end),
+                end < items.size() ? BigInteger.valueOf(end) : null);
     }
 
     private int pageNumber(String value, int fallback, int min, int max) {
@@ -132,20 +118,28 @@ public class PersonService {
         }
     }
 
-    private Object value(JsonObject person, String field) {
-        JsonValue value;
-        if (field.startsWith("coordinates") || field.startsWith("location")) {
-            String parent = field.startsWith("coordinates") ? "coordinates" : "location";
-            if (person.isNull(parent)) return null;
-            String nested = field.substring(parent.length())
-                    .toLowerCase(Locale.ROOT);
-            value = person.getJsonObject(parent)
-                    .get(nested);
-        } else value = person.get(field);
-        if (value == null || value == JsonValue.NULL) return null;
-        if (value.getValueType() == JsonValue.ValueType.NUMBER)
-            return ((JsonNumber) value).bigDecimalValue();
-        return PersonValidation.filter(field, ((JsonString) value).getString());
+    private Object value(Person person, String field) {
+        return switch (field) {
+            case "id" -> BigDecimal.valueOf(person.getId());
+            case "name" -> person.getName();
+            case "coordinatesX" -> person.getCoordinates().getX();
+            case "coordinatesY" -> decimal(person.getCoordinates().getY());
+            case "creationDate" -> person.getCreationDate().toInstant();
+            case "height" -> decimal(person.getHeight());
+            case "birthday" -> person.getBirthday();
+            case "weight" -> decimal(person.getWeight());
+            case "nationality" -> person.getNationality().name();
+            case "hairColor" -> person.getHairColor().name();
+            case "eyeColor" -> person.getEyeColor().name();
+            case "locationX" -> person.getLocation() == null ? null : decimal(person.getLocation().getX());
+            case "locationY" -> person.getLocation() == null ? null : decimal(person.getLocation().getY());
+            case "locationName" -> person.getLocation() == null ? null : person.getLocation().getName();
+            default -> throw PersonValidation.bad("Unknown field: " + field);
+        };
+    }
+
+    private BigDecimal decimal(BigInteger value) {
+        return value == null ? null : new BigDecimal(value);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
