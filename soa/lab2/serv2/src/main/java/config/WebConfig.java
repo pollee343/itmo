@@ -34,7 +34,11 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/demography/**")
-                .allowedOrigins(frontendOrigin, "https://localhost:18081")
+                .allowedOrigins(frontendOrigin,
+                        "https://helios.cs.ifmo.ru:18081",
+                        "https://helios:18081",
+                        "https://se.ifmo.ru:18081",
+                        "https://localhost:18081")
                 .allowedMethods("GET", "OPTIONS")
                 .allowedHeaders("Accept", "Content-Type")
                 .maxAge(3600);
