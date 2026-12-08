@@ -7,6 +7,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -24,6 +26,8 @@ public class ApiExceptionMapper implements ExceptionMapper<Exception> {
             status = original.getStatus();
         } catch (JsonException e) {
             status = 400;
+        } catch (DataAccessException | TransactionException e) {
+            status = 503;
         } catch (Exception e) {
             status = 500;
         }
@@ -76,6 +80,7 @@ public class ApiExceptionMapper implements ExceptionMapper<Exception> {
                         .add("code", code)
                         .add("message", message == null ? "Invalid request" : message)
                         .build());
+        if (status == 503) result.header("Retry-After", "30");
         if (original != null) {
             if (status == 405) {
                 Set<String> methods = new LinkedHashSet<>(original.getAllowedMethods());

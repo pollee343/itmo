@@ -1,7 +1,8 @@
 package ru.itmo.serv1.resource;
 
-import jakarta.inject.Inject;
-import jakarta.enterprise.context.RequestScoped;
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 import jakarta.json.JsonObject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
@@ -10,14 +11,14 @@ import ru.itmo.serv1.service.PersonValidation;
 
 import java.math.BigInteger;
 
-@RequestScoped
+@Component
 @Path("/persons")
 @Produces(MediaType.APPLICATION_JSON)
+@AllArgsConstructor
 public class PersonResource {
     private static final String PERSON_PATH = "/{id:(?!(?:max-weight|count-by-birthday|search-by-name)(?:/|$))[^/]+}";
 
-    @Inject
-    private PersonService service;
+    private final PersonService service;
 
     @GET
     public JsonObject list(@Context UriInfo uri) {

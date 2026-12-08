@@ -1,7 +1,8 @@
 package ru.itmo.serv1.service;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.annotation.PreDestroy;
+import lombok.AllArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.MultivaluedMap;
 import ru.itmo.serv1.model.Person;
@@ -13,42 +14,35 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
-@ApplicationScoped
-public class PersonService implements AutoCloseable {
+@Service
+@AllArgsConstructor
+public class PersonService {
     private final PersonRepository repository;
 
-    public PersonService() {
-        this(new PersonRepository());
-    }
-
-    public PersonService(PersonRepository repository) {
-        this.repository = repository;
-    }
-
-    @Override
-    @PreDestroy
-    public void close() {
-        repository.close();
-    }
-
+    @Transactional
     public Person create(Person person) {
-        return repository.create(person);
+        return repository.saveAndFlush(person);
     }
 
     public Person get(BigInteger id) {
-        return repository.get(id);
+        return repository.findById(key(id)).orElseThrow(() -> missing(id));
     }
 
+    @Transactional
     public Person update(BigInteger id, Person replacement) {
-        return repository.update(id, replacement);
+        Person person = repository.findById(key(id)).orElseThrow(() -> missing(id));
+        person.replaceWith(replacement);
+        return repository.saveAndFlush(person);
     }
 
+    @Transactional
     public void delete(BigInteger id) {
-        repository.delete(id);
+        Person person = repository.findById(key(id)).orElseThrow(() -> missing(id));
+        repository.delete(person);
     }
 
     public Person maxWeight() {
-        return repository.findAll().stream()
+        return repository.findAllByOrderByIdAsc().stream()
                 .filter(person -> person.getWeight() != null)
                 .max(Comparator.comparing(Person::getWeight))
                 .orElseThrow(() -> new NotFoundException("MAX_WEIGHT_OBJECT_NOT_FOUND"));
@@ -57,7 +51,7 @@ public class PersonService implements AutoCloseable {
     public long countBirthday(String birthday) {
         LocalDate boundary = (LocalDate) PersonValidation.filter("birthday", birthday);
         if (boundary == null) throw PersonValidation.bad("birthday must be a date");
-        return repository.findAll().stream()
+        return repository.findAllByOrderByIdAsc().stream()
                 .filter(person -> person.getBirthday() != null && person.getBirthday().isAfter(boundary))
                 .count();
     }
@@ -85,7 +79,7 @@ public class PersonService implements AutoCloseable {
             }
         }
         List<Person> items = new ArrayList<>();
-        for (Person person : repository.findAll()) {
+        for (Person person : repository.findAllByOrderByIdAsc()) {
             boolean matches = substring == null || person.getName().contains(substring);
             for (Map.Entry<String, Object> filter : filters.entrySet()) {
                 if (compare(value(person, filter.getKey()), filter.getValue()) != 0) matches = false;
@@ -105,6 +99,18 @@ public class PersonService implements AutoCloseable {
         int end = (int) Math.min((long) start + limit, items.size());
         return new PersonPage(items.subList(start, end),
                 end < items.size() ? BigInteger.valueOf(end) : null);
+    }
+
+    private long key(BigInteger id) {
+        try {
+            return id.longValueExact();
+        } catch (ArithmeticException e) {
+            throw missing(id);
+        }
+    }
+
+    private NotFoundException missing(BigInteger id) {
+        return new NotFoundException("OBJECT_NOT_FOUND:" + id);
     }
 
     private int pageNumber(String value, int fallback, int min, int max) {

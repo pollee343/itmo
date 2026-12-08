@@ -12,20 +12,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.GeneralSecurityException;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.PropertySource;
-import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 
 @Configuration
-@EnableWebMvc
-@PropertySource("classpath:application.properties")
-@ComponentScan(basePackages = {"controllers", "services", "clients", "exception"})
 public class WebConfig implements WebMvcConfigurer {
 
     @Value("${frontend.origin}")
@@ -45,15 +38,14 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public static PropertySourcesPlaceholderConfigurer properties() {
-        return new PropertySourcesPlaceholderConfigurer();
-    }
-
-    @Bean
     public RestTemplate restTemplate(
             @Value("${person.service.trust-store:}") String trustStorePath,
             @Value("${person.service.trust-store-password:}") String trustStorePassword
     ) throws GeneralSecurityException, IOException {
+        if (trustStorePath.isBlank()) {
+            return new RestTemplate(getSimpleClientHttpRequestFactory(null));
+        }
+
         final SSLContext sslContext;
         KeyStore trustStore = KeyStore.getInstance("PKCS12");
         try (InputStream stream = Files.newInputStream(Path.of(trustStorePath))) {
@@ -70,10 +62,13 @@ public class WebConfig implements WebMvcConfigurer {
 
     private static SimpleClientHttpRequestFactory getSimpleClientHttpRequestFactory(SSLContext sslContext) {
         var requestFactory = new SimpleClientHttpRequestFactory() {
+            @Override
             protected void prepareConnection(HttpURLConnection connection, String method) throws IOException {
                 super.prepareConnection(connection, method);
                 if ((connection instanceof HttpsURLConnection https)) {
-                    https.setSSLSocketFactory(sslContext.getSocketFactory());
+                    if (sslContext != null) {
+                        https.setSSLSocketFactory(sslContext.getSocketFactory());
+                    }
                     https.setInstanceFollowRedirects(false);
                 }
             }
