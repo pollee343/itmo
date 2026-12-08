@@ -1,0 +1,19 @@
+{
+  "/api/demography/**": {
+    "target": "https://localhost:8543",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": "/serv2"
+    }
+  },
+  "/api/**": {
+    "target": "https://localhost:8181",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/persons(?=/|\\?|$)": "/serv1/api/persons",
+      "^/api": ""
+    }
+  }
+}

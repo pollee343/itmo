@@ -1,0 +1,253 @@
+:host {
+  display: block;
+}
+.muted {
+  color: #7b8596;
+  font-weight: 400;
+}
+main {
+  max-width: 1540px;
+  margin: auto;
+  padding: 40px;
+}
+.eyebrow {
+  color: #8090a6;
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #e0e5ed;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 3px #14213d03;
+}
+.secondary {
+  background: white;
+  border-color: #dce2eb;
+  color: #526078;
+}
+.secondary:hover {
+  background: #f0f4fa;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.section-heading p {
+  margin-top: 7px;
+}
+.section-heading .eyebrow {
+  margin-top: 0;
+}
+nav {
+  display: flex;
+  gap: 26px;
+  border-bottom: 1px solid #dde3ec;
+  margin-bottom: 24px;
+}
+nav button {
+  border-radius: 0;
+  padding: 0 0 15px;
+  background: transparent;
+  color: #7b8596;
+  border-bottom: 2px solid transparent;
+}
+nav button:hover {
+  color: #326bde;
+}
+nav button.active {
+  color: #326bde;
+  border-bottom-color: #326bde;
+}
+.grid {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 20px 0;
+}
+.inline {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.grow {
+  flex: 1;
+}
+.search-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+  margin-bottom: 22px;
+}
+.search-row input {
+  min-width: 90px;
+}
+details {
+  border-top: 1px solid #edf0f4;
+  border-bottom: 1px solid #edf0f4;
+  padding: 16px 0;
+}
+summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #526078;
+}
+.sort-row {
+  margin: 12px 0;
+}
+.sort-row label {
+  min-width: 180px;
+}
+.list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+}
+.page-size {
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.page-size select {
+  width: 75px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  font-size: 12px;
+}
+.feedback:empty {
+  display: none;
+}
+.alert {
+  padding: 12px 15px;
+  border-radius: 7px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.error {
+  background: #fff0ef;
+  color: #b44942;
+  border: 1px solid #f6d5d0;
+}
+.success {
+  background: #edf8f1;
+  color: #39835a;
+  border: 1px solid #cce9d7;
+}
+.loading {
+  color: #326bde;
+  margin-bottom: 16px;
+}
+.stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stat-card > p {
+  margin-bottom: 16px;
+}
+.stat-card h2 {
+  margin-bottom: 10px;
+}
+.stat-card > label,
+.stat-card > .grid {
+  margin: 20px 0;
+}
+.stat-card > button {
+  margin-top: 8px;
+}
+.stat-result {
+  border-top: 1px solid #edf0f4;
+  margin-top: 22px;
+  padding-top: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.stat-result strong {
+  font-size: 30px;
+  color: #326bde;
+}
+.stat-result span {
+  color: #8491a3;
+}
+
+@media (max-width: 850px) {
+  main {
+    padding: 25px 18px;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .pagination,
+  .list-toolbar {
+    flex-wrap: wrap;
+  }
+  .section-heading {
+    align-items: start;
+  }
+  .sort-row {
+    flex-wrap: wrap;
+  }
+  .sort-row label {
+    min-width: 0;
+    flex: 1;
+  }
+}
+@media (max-width: 480px) {
+  h1 {
+    font-size: 26px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .table-wrap {
+    margin: 0 -18px;
+  }
+  .two,
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  .section-heading {
+    flex-wrap: wrap;
+  }
+  .dialog {
+    padding: 20px;
+  }
+  .dialog .two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dialog .full {
+    grid-column: 1/-1;
+  }
+}
